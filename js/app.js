@@ -2250,21 +2250,39 @@ Now, please translate and respond to this message in alphapr: ${encoded}`;
                         'Authorization': `Bearer ${this.openaiApiKey}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({
-                        model: this.openaiModel,
-                        messages: [
-                            {
-                                role: 'system',
-                                content: this.anticlassifierSystemPrompt
-                            },
-                            {
-                                role: 'user',
-                                content: this.anticlassifierUserPrompt
-                            }
-                        ],
-                        temperature: this.openaiTemperature,
-                        max_tokens: this.openaiMaxTokens
-                    })
+                    body: JSON.stringify((() => {
+                        const isO1Model = this.openaiModel.startsWith('o1');
+                        const requestBody = {
+                            model: this.openaiModel,
+                            messages: isO1Model 
+                                ? [{
+                                    role: 'user',
+                                    content: this.anticlassifierSystemPrompt + '\n\n' + this.anticlassifierUserPrompt
+                                }]
+                                : [
+                                    {
+                                        role: 'system',
+                                        content: this.anticlassifierSystemPrompt
+                                    },
+                                    {
+                                        role: 'user',
+                                        content: this.anticlassifierUserPrompt
+                                    }
+                                ]
+                        };
+                        
+                        if (!isO1Model) {
+                            requestBody.temperature = this.openaiTemperature;
+                        }
+                        
+                        if (isO1Model) {
+                            requestBody.max_completion_tokens = this.openaiMaxTokens;
+                        } else {
+                            requestBody.max_tokens = this.openaiMaxTokens;
+                        }
+                        
+                        return requestBody;
+                    })())
                 });
                 
                 if (!response.ok) {
